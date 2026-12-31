@@ -1,10 +1,12 @@
 package com.github.anoop2000.api.tests;
 
 
+import com.github.anoop2000.model.requests.AuthBodyRequestModel;
 import com.github.anoop2000.model.response.PostBookingResponse;
 import com.github.anoop2000.model.util.BookingDateModel;
 import com.github.anoop2000.model.util.BookingModel;
 import com.github.anoop2000.model.response.GetBookingResponse;
+import com.github.anoop2000.services.AuthServices;
 import com.github.anoop2000.services.BookingServices;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.Assertions;
@@ -125,9 +127,128 @@ public class BookingAPITest {
                () -> Assertions.assertEquals(404,res.statusCode(),"excepted 404 status code but found " + res.statusCode()),
                () -> Assertions.assertNotNull(result)
        );
+   }
+   @Test
+   void shouldUpdateBookingWithValidTokenAndValidData() throws  Exception{
+       // fetch the token
+       AuthBodyRequestModel arm = new AuthBodyRequestModel("admin","password123");
+       AuthServices as = new AuthServices();
+       Response res = as.signup(arm);
+       Assertions.assertNotNull(res);
+       Assertions.assertEquals(200,res.statusCode());
+       String token = res.jsonPath().getString("token");
 
+       // create a new booking with post requestCookies and retrieve the booking id
+       BookingServices bs = new BookingServices();
+       BookingDateModel bdm = new BookingDateModel();
+       DateFormat df = new SimpleDateFormat("yyyy-MM-dd");
+       bdm.setCheckin(df.parse("2018-01-01"));
+       bdm.setCheckout(df.parse("2019-01-01"));
+       BookingModel bm = new BookingModel(
+               "Jim","Brown",111,true,bdm,"Breakfast");
+       Response rs = bs.postBooking(bm);
+       Assertions.assertNotNull(rs);
+       Assertions.assertEquals(200,rs.getStatusCode());
+
+       String bookingId = rs.jsonPath().getString("bookingid");
+
+       // update firstname , second name
+       BookingModel ubm = new BookingModel(
+               "anoop","vantagodi",200,true,bdm,"Breakfast"
+       );
+       Response r = bs.putBooking(ubm,token,bookingId);
+       Assertions.assertEquals(200,r.statusCode());
+       BookingModel result = r.as(BookingModel.class);
+       Assertions.assertAll(
+               () -> Assertions.assertEquals(ubm.getFirstname(),result.getFirstname()),
+               ()-> Assertions.assertEquals(ubm.getLastname(),result.getLastname())
+       );
 
    }
+   @Test
+   void shouldDeleteBookingsWithValidIdAndValidToken() throws Exception{
+       AuthBodyRequestModel arm = new AuthBodyRequestModel("admin","password123");
+       AuthServices as = new AuthServices();
+       Response res = as.signup(arm);
+       Assertions.assertNotNull(res);
+       Assertions.assertEquals(200,res.statusCode());
+       String token = res.jsonPath().getString("token");
+
+       BookingServices bs = new BookingServices();
+       BookingDateModel bdm = new BookingDateModel();
+       DateFormat df = new SimpleDateFormat("yyyy-MM-dd");
+       bdm.setCheckin(df.parse("2018-01-01"));
+       bdm.setCheckout(df.parse("2019-01-01"));
+       BookingModel bm = new BookingModel(
+               "Jim","Brown",111,true,bdm,"Breakfast");
+       Response rs = bs.postBooking(bm);
+       Assertions.assertNotNull(rs);
+       Assertions.assertEquals(200,rs.getStatusCode());
+
+       String bookingId = rs.jsonPath().getString("bookingid");
+
+       Response r = bs.deleteBooking(bookingId,token);
+       Assertions.assertEquals(201,r.statusCode());
+       Assertions.assertEquals("Created",r.getBody().asString());
+
+   }
+    @Test
+    void shouldNotDeleteBookingsWithInValidIdAndValidToken() throws Exception{
+        AuthBodyRequestModel arm = new AuthBodyRequestModel("admin","password123");
+        AuthServices as = new AuthServices();
+        Response res = as.signup(arm);
+        Assertions.assertNotNull(res);
+        Assertions.assertEquals(200,res.statusCode());
+        String token = res.jsonPath().getString("token");
+
+        BookingServices bs = new BookingServices();
+        BookingDateModel bdm = new BookingDateModel();
+        DateFormat df = new SimpleDateFormat("yyyy-MM-dd");
+        bdm.setCheckin(df.parse("2018-01-01"));
+        bdm.setCheckout(df.parse("2019-01-01"));
+        BookingModel bm = new BookingModel(
+                "Jim","Brown",111,true,bdm,"Breakfast");
+        Response rs = bs.postBooking(bm);
+        Assertions.assertNotNull(rs);
+        Assertions.assertEquals(200,rs.getStatusCode());
+
+        String bookingId = rs.jsonPath().getString("bookingid");
+
+        Response r = bs.deleteBooking("abcd",token);
+        Assertions.assertEquals(405,r.statusCode());
+        Assertions.assertEquals("Created",r.getBody().asString());
+
+    }
+    @Test
+    void shouldNotDeleteBookingsWithValidIdAndInValidToken() throws Exception{
+
+        BookingServices bs = new BookingServices();
+        BookingDateModel bdm = new BookingDateModel();
+        DateFormat df = new SimpleDateFormat("yyyy-MM-dd");
+        bdm.setCheckin(df.parse("2018-01-01"));
+        bdm.setCheckout(df.parse("2019-01-01"));
+        BookingModel bm = new BookingModel(
+                "Jim","Brown",111,true,bdm,"Breakfast");
+        Response rs = bs.postBooking(bm);
+        Assertions.assertNotNull(rs);
+        Assertions.assertEquals(200,rs.getStatusCode());
+
+        String bookingId = rs.jsonPath().getString("bookingid");
+
+        Response r = bs.deleteBooking(bookingId,"abcd");
+        Assertions.assertEquals(403,r.statusCode());
+        Assertions.assertEquals("Forbidden",r.getBody().asString());
+
+    }
+    @Test
+    void shouldNotDeleteBookingsWithInValidIdAndInValidToken() throws Exception{
+        BookingServices bs = new BookingServices();
+        Response r = bs.deleteBooking("abcd","abcd");
+        Assertions.assertEquals(403,r.statusCode());
+        Assertions.assertEquals("Forbidden",r.getBody().asString());
+
+    }
+
 
 
 }

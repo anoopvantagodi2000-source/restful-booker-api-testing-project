@@ -25,4 +25,10 @@ public class BaseService {
     public Response getRequest(String endpoint,int id){
         return this.rs.pathParam("id",id).get(endpoint);
     }
+    public Response putRequest(Object payload,String endpoint, String id,String cookies){
+        return this.rs.cookie("token",cookies).pathParam("id",id).body(payload).put(endpoint);
+    }
+    public Response deleteRequest(String id, String token,String endpoint){
+        return this.rs.cookie("token",token).pathParam("id",id).delete(endpoint);
+    }
 }
